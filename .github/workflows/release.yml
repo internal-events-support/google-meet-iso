@@ -80,12 +80,17 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+        # latest.yml goes last: installed copies look for updates in it.
         run: |
           files=(release/*.exe release/*.zip release/*.blockmap)
+          pre=() feed=(release/latest.yml)
+          if [[ "$TAG" == *-* ]]; then pre=(--prerelease) feed=(); fi
+          ls -l "${files[@]}" "${feed[@]}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
+            for f in "${feed[@]}"; do gh release upload "$TAG" "$f" --clobber; done
           else
-            gh release create "$TAG" "${files[@]}" --title "Google Meet ISO $TAG" --generate-notes
+            gh release create "$TAG" "${files[@]}" "${feed[@]}" "${pre[@]}" --title "Google Meet ISO $TAG" --generate-notes
           fi
 
   # The AppImage and .deb carry libndi.so from the NDI SDK for Linux, since Linux has no NDI runtime to install.
@@ -148,4 +153,7 @@ jobs:
         if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" release/*.AppImage release/*.deb --clobber
+        # latest-linux.yml goes last: the AppImage and .deb look for updates in it.
+        run: |
+          gh release upload "$TAG" release/*.AppImage release/*.deb --clobber
+          if [[ "$TAG" != *-* ]]; then gh release upload "$TAG" release/latest-linux.yml --clobber; fi

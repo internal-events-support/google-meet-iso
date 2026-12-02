@@ -119,6 +119,13 @@ ZoomOSC-style `/zoom/`:
 `ws://127.0.0.1:8787/ws` pushes state every 500 ms and accepts the same command JSON. The
 full command list is `Command` in `src/shared/types.ts`.
 
+## Updates
+
+An installed copy looks for updates when it starts and every six hours, but never during a meeting. New versions
+download in the background and install when you quit. To install one sooner, press Update in the top bar or Update now
+in Settings → Updates, and the app closes, updates and opens again. On Linux the AppImage updates itself, and a .deb
+asks for your password to install the new one. Turn it off in Settings → Updates. The portable zip doesn't update itself.
+
 ## Requirements
 
 - Windows 10/11 x64 or Linux x64, and Node 22
@@ -203,4 +210,3 @@ The app also writes `state.json` (live state) and `devices.json` there.
 - NDI network changes (discovery server / NICs) apply after restarting the app.
 - Output auto-crop (face tracking) needs Chromium's Shape Detection API, which this Electron
   only exposes behind its experimental web features: start with `GMEET_ISO_EXPERIMENTAL_WEB=1`.
-- No automatic updates yet.

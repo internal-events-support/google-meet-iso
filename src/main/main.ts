@@ -37,12 +37,15 @@ import { applyNdiConfig } from './ndiconfig';
 import { OscServer, type OscArg, type OscMessage } from './osc';
 import { OscRouter, setActiveRouter } from './osc/router'; // [osc-agent]
 import { appIcon, chromeUserAgent, ownTitleBar, setAppId, useBundledNdi } from '@neriftafu/app-core/main/platform';
+import { mayStart, Updater } from '@neriftafu/app-core/main/updater';
 // userData = %APPDATA%/Google Meet ISO (from productName) for both dev and packaged runs.
 
 // GMEET_ISO_USER_DATA: run on a separate profile (benchmarks / tests). It also gets its own
 // single-instance lock, so it can run next to the operator's copy.
 const USER_DATA_OVERRIDE = process.env.GMEET_ISO_USER_DATA;
 if (USER_DATA_OVERRIDE) app.setPath('userData', USER_DATA_OVERRIDE);
+// An update installing after the app quit: don't start in the middle of it.
+if (!mayStart()) app.exit(0);
 const firstInstance = app.requestSingleInstanceLock();
 // Before anything opens the profile: bring settings and the Google sign-in over from GMeet ISO.
 if (firstInstance && !USER_DATA_OVERRIDE && !app.commandLine.hasSwitch('user-data-dir')) {
@@ -1196,6 +1199,30 @@ function apiUrls(): string[] {
 const RELEASES_API = 'https://api.github.com/repos/internal-events-support/google-meet-iso/releases/latest';
 const RELEASES_PAGE = 'https://github.com/internal-events-support/google-meet-iso/releases';
 let updateInfo: UpdateInfo = { status: 'idle', current: app.getVersion(), url: RELEASES_PAGE };
+/** Installed copies update themselves (the installer on Windows, the AppImage or .deb on Linux), never during a call. */
+let updater: Updater | null = null;
+let updateNow = false;
+const inCall = () => ['in-call', 'waiting', 'green-room'].includes(lastState?.phase ?? '');
+
+function startUpdater(): void {
+  updater = new Updater({
+    automatic: () => settings.checkForUpdates,
+    busy: inCall,
+    changed: (u) => {
+      updateInfo = {
+        status: u.activity ? 'checking' : u.error ? 'error' : u.ready ? 'available' : u.checked ? 'current' : 'idle',
+        current: u.version, latest: u.ready || undefined, url: u.ready ? `${RELEASES_PAGE}/tag/v${u.ready}` : RELEASES_PAGE,
+        checkedAt: u.checked || undefined, message: u.activity === 'downloading' ? `Downloading… ${u.percent}%` : u.error || undefined,
+        installable: true, ready: !!u.ready, percent: u.percent,
+      };
+      broadcast(IPC.system, systemStats());
+    },
+    log: (_dir, text) => log(text),
+  }, { testFeedEnv: 'GMEET_ISO_UPDATES' });
+  if (!updater.state().installed) { updater = null; return; }
+  updateInfo = { ...updateInfo, installable: true };
+  updater.start();
+}
 
 function newerVersion(a: string, b: string): boolean {
   const pa = a.replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0);
@@ -1206,6 +1233,7 @@ function newerVersion(a: string, b: string): boolean {
 
 /** Asks GitHub for the latest release (no account or personal data is sent). */
 async function checkUpdates(): Promise<UpdateInfo> {
+  if (updater) { await updater.check(); return updateInfo; }
   const current = app.getVersion();
   updateInfo = { ...updateInfo, status: 'checking', current };
   broadcast(IPC.system, systemStats());
@@ -1344,6 +1372,12 @@ function registerIpc(): void {
       if (w.isMaximized()) w.unmaximize();
       else w.maximize();
     } else if (a === 'close') w.close();
+  });
+  ipcMain.handle(IPC.installUpdate, () => {
+    if (!updater?.state().ready) return;
+    log('Closing to install the update');
+    updateNow = true;
+    app.quit(); // before-quit leaves the call cleanly first
   });
   ipcMain.handle(IPC.restartApp, () => {
     log('Restarting Google Meet ISO');
@@ -1559,8 +1593,12 @@ if (!firstInstance) {
     if (BENCH_OUT) startBench({ out: BENCH_OUT, meetWin: () => meetWin, state: () => lastState, log });
     // Update check shortly after start, then every 6 h (never in benchmarks / mock runs).
     if (!BENCH_OUT && !IS_MOCK) {
-      setTimeout(() => settings.checkForUpdates && void checkUpdates(), 15_000);
-      setInterval(() => settings.checkForUpdates && void checkUpdates(), 6 * 3600_000);
+      startUpdater();
+      // A copy that wasn't installed only asks GitHub whether there's a newer version.
+      if (!updater) {
+        setTimeout(() => settings.checkForUpdates && void checkUpdates(), 15_000);
+        setInterval(() => settings.checkForUpdates && void checkUpdates(), 6 * 3600_000);
+      }
     }
     const startCmd = cmdFromArgv(process.argv);
     if (startCmd) setTimeout(() => void runCliCommand(startCmd), 3000);
@@ -1581,5 +1619,8 @@ app.on('before-quit', (e) => {
   }
 });
 app.on('window-all-closed', () => app.quit());
+// A downloaded update installs as the app closes: straight away (and the app opens again) after Update now, otherwise
+// when automatic updates are on.
+app.on('will-quit', () => updater?.quit(updateNow));
 
 export type { EngineState };
