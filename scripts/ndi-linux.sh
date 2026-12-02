@@ -15,12 +15,13 @@ curl -fsSL --retry 3 -o "$work/ndi.tar.gz" 'https://downloads.ndi.tv/SDK/NDI_SDK
 tar -xzf "$work/ndi.tar.gz" -C "$work"
 installer=$(find "$work" -maxdepth 2 -name 'Install_NDI_SDK_*Linux.sh' | head -n1)
 [ -n "$installer" ] || { echo 'The NDI SDK installer is not in the download' >&2; exit 1; }
-# It shows the licence through a pager, then asks to accept it.
-(cd "$work" && PAGER=cat yes y | bash "$installer" > /dev/null)
+# It shows the licence through a pager, then asks to accept it. yes stops with a broken pipe once the installer has
+# read its answer, which isn't a failure; missing files are, below.
+(cd "$work" && { yes y 2>/dev/null || true; } | PAGER=cat bash "$installer" > "$work/install.log" 2>&1) || { tail -20 "$work/install.log" >&2; exit 1; }
 
 header=$(find "$work" -name Processing.NDI.Lib.h | head -n1)
 lib=$(find "$work" -path '*x86_64-linux-gnu*' -name 'libndi.so.6*' -type f | head -n1)
-[ -n "$header" ] && [ -n "$lib" ] || { echo 'The NDI SDK headers or libndi.so are missing' >&2; exit 1; }
+[ -n "$header" ] && [ -n "$lib" ] || { echo 'The NDI SDK headers or libndi.so are missing' >&2; tail -20 "$work/install.log" >&2; find "$work" -maxdepth 3 >&2; exit 1; }
 
 mkdir -p "$sdk/include" "$root/build/ndi"
 cp "$(dirname "$header")"/*.h "$sdk/include/"
