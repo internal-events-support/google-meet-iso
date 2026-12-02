@@ -63,6 +63,8 @@ jobs:
       - name: Check the NDI addon loads libndi and can send
         if: runner.os == 'Linux'
         run: |
+          ls -l build/ndi
+          ldd build/ndi/libndi.so.6 || true
           NDI_RUNTIME_DIR_V6="$PWD/build/ndi" node -e "
             const m = require('./build/Release/gmeet_iso_ndi.node');
             const st = m.load(); if (!st.ok) throw new Error(st.error);

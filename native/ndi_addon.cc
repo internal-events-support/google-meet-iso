@@ -60,6 +60,7 @@ bool LoadNdi() {
     candidates.push_back(p);
   }
   candidates.push_back(NDILIB_LIBRARY_NAME);  // PATH / next to the app
+  std::string lastError;  // why the last candidate didn't load, where the system says
 
   for (const auto& path : candidates) {
     const NDIlib_v6* (*loader)(void) = nullptr;
@@ -70,7 +71,10 @@ bool LoadNdi() {
     if (!loader) { FreeLibrary(h); continue; }
 #else
     void* h = dlopen(path.c_str(), RTLD_LOCAL | RTLD_LAZY);
-    if (!h) continue;
+    if (!h) {
+      if (const char* why = dlerror()) lastError = why;
+      continue;
+    }
     *reinterpret_cast<void**>(&loader) = dlsym(h, "NDIlib_v6_load");
     if (!loader) { dlclose(h); continue; }
 #endif
@@ -85,7 +89,8 @@ bool LoadNdi() {
     return true;
   }
   g_loadError = std::string("Could not load ") + NDILIB_LIBRARY_NAME +
-                " — is the NDI 6 Runtime installed? (" + NDILIB_REDIST_URL + ")";
+                " — is the NDI 6 Runtime installed? (" + NDILIB_REDIST_URL + ")" +
+                (lastError.empty() ? "" : " " + lastError);
   return false;
 }
 
