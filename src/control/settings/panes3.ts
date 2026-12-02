@@ -57,10 +57,14 @@ export function updatesPane(): HTMLElement {
     check.disabled = true;
     await api.checkUpdates?.();
   }, { disabled: u?.status === 'checking' });
-  const open = sbtn(u?.status === 'available' ? 'Download' : 'Open releases page', () => u?.url && void api.openExternal?.(u.url), {
-    cls: u?.status === 'available' ? 'primary' : '',
-    disabled: !u?.url,
-  });
+  if (u?.installable && u.status === 'checking' && u.message) status = h('span.s-status', u.message);
+  if (u?.ready) status = h('span.s-status.ok', icon('download'), `Version ${u.latest} is ready to install`);
+  const open = u?.ready
+    ? sbtn('Update now', () => void api.installUpdate?.(), { cls: 'primary' })
+    : sbtn(u?.status === 'available' ? 'Download' : 'Open releases page', () => u?.url && void api.openExternal?.(u.url), {
+      cls: u?.status === 'available' ? 'primary' : '',
+      disabled: !u?.url,
+    });
 
   return h(
     'div.s-pane',
@@ -70,11 +74,17 @@ export function updatesPane(): HTMLElement {
         row('Version', h('span.s-dim', current)),
         row('Status', status),
         row('', [check, open]),
-        row('Check automatically', tog(store.settings.checkForUpdates, (v) => void setSettings({ checkForUpdates: v })), {
-          hint: 'When the app starts and every 6 hours. Only asks GitHub for the latest version.',
+        row(u?.installable ? 'Update automatically' : 'Check automatically', tog(store.settings.checkForUpdates, (v) => void setSettings({ checkForUpdates: v })), {
+          hint: u?.installable
+            ? 'Looks when the app starts and every 6 hours, never during a meeting. New versions download in the background and install when you quit.'
+            : 'When the app starts and every 6 hours. Only asks GitHub for the latest version.',
         }),
       ],
-      { subtitle: 'New versions are installed with the installer from the releases page. The app never updates or restarts by itself during a show.' },
+      {
+        subtitle: u?.installable
+          ? 'Update now closes the app, installs the new version and opens it again. On Linux the system asks for your password to install a .deb. The app never updates or restarts by itself during a show.'
+          : 'This copy wasn’t installed, so new versions are installed with the installer from the releases page.',
+      },
     ),
   );
 }

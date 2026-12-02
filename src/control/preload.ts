@@ -27,6 +27,7 @@ const api: ControlApi = {
   },
   restartApp: () => ipcRenderer.invoke('ctl:restartApp'),
   checkUpdates: () => ipcRenderer.invoke('ctl:checkUpdates'),
+  installUpdate: () => ipcRenderer.invoke('ctl:installUpdate'),
   openExternal: (url: string) => ipcRenderer.invoke('ctl:openExternal', url),
   logs: () => ipcRenderer.invoke('ctl:logs'),
   perfHistory: () => ipcRenderer.invoke('ctl:perfHistory'),

@@ -947,6 +947,12 @@ export interface UpdateInfo {
   url?: string;
   checkedAt?: number;
   message?: string;
+  /** This copy was installed, so it updates itself: new versions download in the background. */
+  installable?: boolean;
+  /** The new version has downloaded and can be installed. */
+  ready?: boolean;
+  /** How far the download is. */
+  percent?: number;
 }
 
 export interface DeviceLists {
@@ -990,6 +996,7 @@ export interface ControlApi {
   /** Relaunch the app (leaves the call cleanly first). */
   restartApp?(): Promise<void>;
   checkUpdates?(): Promise<UpdateInfo>;
+  installUpdate?(): Promise<void>;
   /** Open a release page in the default browser (GitHub URLs only). */
   openExternal?(url: string): Promise<void>;
   /** Recent log lines (for windows opened later). */
@@ -1037,6 +1044,7 @@ export const IPC = {
   windowState: 'ctl:windowState',
   restartApp: 'ctl:restartApp',
   checkUpdates: 'ctl:checkUpdates',
+  installUpdate: 'ctl:installUpdate',
   openExternal: 'ctl:openExternal',
   logs: 'ctl:logs',
   perfHistory: 'ctl:perfHistory',
