@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const mod = require(path.join(__dirname, '..', 'build', 'Release', 'gmeet_iso_ndi.node'));
+const mod = require(path.join(__dirname, '..', 'build', 'Release', 'neriftafu_ndi.node'));
 const st = mod.load();
 if (!st.ok) throw new Error(st.error);
 const match = process.argv[2] ?? 'GMEET';

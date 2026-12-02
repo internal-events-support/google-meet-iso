@@ -41,6 +41,8 @@ jobs:
       # The addon only needs the NDI headers at build time; the runtime is loaded
       # dynamically on the user's machine (NDI Tools / NDI Runtime).
       # Unpack the Inno Setup installer with innoextract (running it silently hangs on CI).
+      - run: npm ci
+
       - name: Fetch NDI 6 SDK (headers)
         shell: pwsh
         timeout-minutes: 10
@@ -54,7 +56,6 @@ jobs:
           Copy-Item -Recurse $h.Directory.FullName "$env:NDI_SDK_DIR\Include"
           Get-ChildItem "$env:NDI_SDK_DIR\Include"
 
-      - run: npm ci
       - run: npm run typecheck
       - run: node scripts/test-osc.js
       - run: node scripts/test-carryover.js
@@ -92,13 +93,14 @@ jobs:
           node-version: 22
           cache: npm
 
+      - run: npm ci
+
       - name: Fetch NDI 6 SDK for Linux
         timeout-minutes: 10
         run: |
-          bash scripts/ndi-linux.sh "$RUNNER_TEMP/ndi-sdk"
+          bash node_modules/@neriftafu/app-core/native/ndi/fetch-sdk-linux.sh . "$RUNNER_TEMP/ndi-sdk"
           echo "NDI_SDK_DIR=$RUNNER_TEMP/ndi-sdk" >> "$GITHUB_ENV"
 
-      - run: npm ci
       - run: npm run typecheck
       - run: node scripts/test-osc.js
       - run: node scripts/test-carryover.js

@@ -123,12 +123,12 @@ full command list is `Command` in `src/shared/types.ts`.
 
 - Windows 10/11 x64 or Linux x64, and Node 22
 - To build the NDI addon: on Windows, Visual Studio 2022 Build Tools (C++) and the NDI 6 SDK headers (set `NDI_SDK_DIR`);
-  on Linux, a C++ compiler and `bash scripts/ndi-linux.sh`, which fetches the NDI 6 SDK for Linux
+  on Linux, a C++ compiler and `bash node_modules/@neriftafu/app-core/native/ndi/fetch-sdk-linux.sh . /tmp/ndi-sdk`, which fetches the NDI 6 SDK for Linux (then set `NDI_SDK_DIR=/tmp/ndi-sdk`)
 - To run on Windows, the NDI 6 Runtime. The Linux packages carry the NDI library themselves
 
 The design system, UI kit and platform layer come from
 [@neriftafu/app-core](https://github.com/internal-events-support/neriftafu-app-core), shared with the other neriftafu
-apps. `src/control/kit.ts` adds this app's ZoomISO icons to the shared kit.
+apps, as is the NDI addon. `src/control/kit.ts` adds this app's ZoomISO icons to the shared kit.
 
 ## Run
 

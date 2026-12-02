@@ -116,7 +116,7 @@ window.addEventListener('DOMContentLoaded', () => {
   let renderer: Renderer;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    mod = require(path.join(__dirname, '..', '..', 'build', 'Release', 'gmeet_iso_ndi.node')) as Mod;
+    mod = require(path.join(__dirname, '..', '..', 'build', 'Release', 'neriftafu_ndi.node')) as Mod;
     mod.load();
     renderer = new Renderer(canvas);
   } catch (e) {
