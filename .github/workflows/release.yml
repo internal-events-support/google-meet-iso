@@ -24,11 +24,11 @@ jobs:
       TAG: ${{ github.event_name == 'push' && github.ref_name || github.event.inputs.tag }}
       NDI_SDK_DIR: C:\NDI6SDK
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG || github.ref }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -67,7 +67,7 @@ jobs:
 
       - name: Keep the trial build
         if: env.TAG == ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Google-Meet-ISO-windows-trial
           path: |
@@ -97,11 +97,11 @@ jobs:
     env:
       TAG: ${{ github.event_name == 'push' && github.ref_name || github.event.inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG || github.ref }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -136,7 +136,7 @@ jobs:
 
       - name: Keep the trial build
         if: env.TAG == ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Google-Meet-ISO-linux-trial
           path: |
