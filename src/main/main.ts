@@ -353,6 +353,19 @@ function createControlWindow(): void {
   });
 }
 
+/** The sign-in splash is full-bleed green: Windows' caption buttons sit on it see-through instead of on the
+ *  top bar's grey. Where the desktop draws the title bar there is no overlay and this does nothing. */
+let splashBar: boolean | null = null;
+function splashTitleBar(on: boolean): void {
+  if (!controlWin || controlWin.isDestroyed() || splashBar === on) return;
+  splashBar = on;
+  try {
+    controlWin.setTitleBarOverlay(on ? { color: '#00000000', symbolColor: '#ffffff' } : { color: '#383838', symbolColor: '#e8e8e8' });
+  } catch {
+    /* no overlay on this desktop */
+  }
+}
+
 function setupMeetSession(): void {
   const ses = session.fromPartition(MEET_PARTITION);
   ses.setUserAgent(CHROME_UA);
@@ -1427,6 +1440,7 @@ function registerIpc(): void {
     if (meetWin && !meetWin.isDestroyed() && meetWin.webContents.getFrameRate() !== paintFps) meetWin.webContents.setFrameRate(paintFps);
     oscRouter.onState(s); // [osc-agent]
     broadcast(IPC.state, s);
+    splashTitleBar(s.phase === 'signed-out');
     if (Date.now() - lastStateWrite > 1000) {
       lastStateWrite = Date.now();
       fs.writeFile(path.join(app.getPath('userData'), 'state.json'), JSON.stringify(s, null, 2), () => {});
