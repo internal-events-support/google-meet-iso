@@ -21,9 +21,9 @@ Every subagent reads this first. It maps the reverse-engineered ZoomISO v3.0.7 a
 - `src/main/main.ts`: Electron main. Settings persistence, IPC, windows, OSC (`osc.ts`), HTTP/WS API (`api.ts`), perf history, and the dev CLI (`electron . --cmd=snap-ui:<name>:<tab>`, `snap-win:<kind>:<name>`, `eval:<js>`, `eval-win:<kind>:<js>`, `do:<Command json>`; results go to the userData folder).
 - `src/meet/*`: the hidden Meet page preload. `outputs.ts` is the output engine (WebGL effects, loss modes, NDI send), plus `audio.ts`, `recorder.ts`, `speaker.ts`, `dom.ts` (Meet DOM automation).
 - `src/shared/types.ts`: the Settings / OutputConfig / Command / state types and the IPC names. **Shared file: see Ownership.**
-- `src/control/*`: the UI, bundled by esbuild (`scripts/build-ui.js`): `kit.ts` (control kit), `store.ts`, `shell.ts` (top bar + Return Feed), `tabs/*`, `video/*`, `windows/*` (settings / effects / perf entries), `recording.ts` (top-bar recording popover).
+- `src/control/*`: the UI, bundled by esbuild (`scripts/build.js`): `kit.ts` (the shared kit from @neriftafu/app-core, plus the ZoomISO icons), `store.ts`, `shell.ts` (top bar + Return Feed), `tabs/*`, `video/*`, `windows/*` (settings / effects / perf entries), `recording.ts` (top-bar recording popover).
 - `static/*.html` + `static/css/*.css` (`tokens.css` = design tokens).
-- Build/check: `npm run typecheck && npm run build:ui`. The app reloads its UI windows from `dist/ui`. Main-process changes need a restart; the user restarts it, so don't kill the running Electron (it's in a live Meet call).
+- Build/check: `npm run typecheck && npm run build:app`. The app reloads its UI windows from `dist/ui`. Main-process changes need a restart; the user restarts it, so don't kill the running Electron (it's in a live Meet call).
 
 ## Mapping (ZoomISO → Google Meet ISO)
 | ZoomISO | Ours | Feasibility |
@@ -50,5 +50,5 @@ Every subagent reads this first. It maps the reverse-engineered ZoomISO v3.0.7 a
 1. Visual target = screenshots + 06 tokens. Labels and tooltips = 05 strings. Option lists = 03 enums. Structure and order = 01/02.
 2. Platform-impossible features keep their place in the layout but are disabled, each with a tooltip ("Not available in Google Meet").
 3. Only edit the files you own. If you need a shared-type change that Phase 0 didn't add, put it in a clearly marked section of `types.ts` and keep your edit minimal and additive.
-4. Before finishing: `npm run typecheck` and `npm run build:ui` are clean, you've taken a screenshot of your surface via the dev CLI and compared it to the reference screenshot, and you report which files you changed.
+4. Before finishing: `npm run typecheck` and `npm run build:app` are clean, you've taken a screenshot of your surface via the dev CLI and compared it to the reference screenshot, and you report which files you changed.
 5. Don't commit, and don't restart or kill Electron. The parent does both.

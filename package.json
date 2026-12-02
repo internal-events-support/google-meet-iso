@@ -5,21 +5,22 @@
   "main": "dist/main/main.js",
   "scripts": {
     "build:native": "node-gyp rebuild",
-    "build:ts": "tsc -p tsconfig.json",
-    "build": "npm run build:native && npm run build:ts && npm run build:ui",
-    "start": "npm run build:ts && npm run build:ui && electron .",
+    "build": "npm run build:native && npm run build:app",
+    "start": "npm run build:app && electron .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "mock": "npm run build:ts && npm run build:ui && cross-env-shell GMEET_ISO_MOCK=1 electron .",
+    "mock": "npm run build:app && cross-env-shell GMEET_ISO_MOCK=1 electron .",
     "verify:ndi": "node scripts/verify-ndi.js",
     "icons": "electron scripts/build-icons.js",
-    "build:ui": "node scripts/build-ui.js",
-    "watch:ui": "node scripts/build-ui.js --watch",
+    "watch:ui": "node scripts/build.js --watch",
     "dist": "npm run build && electron-builder --win --publish never",
-    "bench": "npm run build:ts && npm run build:ui && node scripts/bench.js"
+    "bench": "npm run build:app && node scripts/bench.js",
+    "build:app": "node scripts/build.js",
+    "dist:linux": "npm run build && electron-builder --linux --publish never"
   },
   "license": "UNLICENSED",
   "type": "commonjs",
   "devDependencies": {
+    "@neriftafu/app-core": "github:internal-events-support/neriftafu-app-core#v0.2.0",
     "@types/node": "^22.20.5",
     "@types/ws": "^8.18.2",
     "cross-env": "^10.1.0",
@@ -36,47 +37,5 @@
   },
   "private": true,
   "productName": "Google Meet ISO",
-  "author": "neriftafu",
-  "build": {
-    "appId": "com.neriftafu.google-meet-iso",
-    "productName": "Google Meet ISO",
-    "copyright": "Copyright © 2026 neriftafu",
-    "npmRebuild": false,
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "static/**/*",
-      "build/Release/*.node",
-      "package.json"
-    ],
-    "asarUnpack": [
-      "build/Release/*.node"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "static/icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "guid": "3ef04187-cea3-5e11-9c21-aff9b6336351",
-      "include": "installer/installer.nsh"
-    },
-    "artifactName": "Google-Meet-ISO-${version}-${os}-${arch}.${ext}"
-  }
+  "author": "neriftafu"
 }
