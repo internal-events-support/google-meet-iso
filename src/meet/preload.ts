@@ -67,6 +67,7 @@ import { OutputPipeline } from './outputs';
 import { defaultRecordDir } from './recorder';
 import { SourceTap } from './sources';
 import { SpeakerTracker } from './speaker';
+import type { VideoFormat } from '@neriftafu/app-core/main/ndi';
 
 function log(line: string): void {
   ipcRenderer.send(IPC.meetLog, line);
@@ -74,9 +75,9 @@ function log(line: string): void {
 
 function loadNdi(): { ndi: NativeNdi | null; status: MeetState['ndi'] } {
   const candidates = [
-    path.join(__dirname, '..', '..', 'build', 'Release', 'gmeet_iso_ndi.node'),
+    path.join(__dirname, '..', '..', 'build', 'Release', 'neriftafu_ndi.node'),
     // Packaged app: native modules are unpacked next to app.asar.
-    path.join(__dirname, '..', '..', '..', 'app.asar.unpacked', 'build', 'Release', 'gmeet_iso_ndi.node'),
+    path.join(__dirname, '..', '..', '..', 'app.asar.unpacked', 'build', 'Release', 'neriftafu_ndi.node'),
   ];
   let lastErr = 'addon not found';
   for (const p of candidates) {
@@ -137,7 +138,7 @@ function startEngine(): EngineClient {
   return new EngineClient({
     frame: (m) => {
       const p = outputs.get(m.id);
-      if (p) p.submit(m.buf, m.w, m.h, m.fmt, m.stride, m.fpsN, m.fpsD);
+      if (p) p.submit(m.buf, m.w, m.h, m.fmt as VideoFormat, m.stride, m.fpsN, m.fpsD); // the render engine only makes NDI's formats
     },
     cadence: (id, on) => outputs.get(id)?.setPassCadence(on),
     preview: (key, jpeg) => sendPreview(key, jpeg),

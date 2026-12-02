@@ -1,8 +1,8 @@
 // Packaging, from the settings every neriftafu app shares: an installer and a zip on Windows, an AppImage and a .deb
 // on Linux. The native NDI addon has to sit outside the asar to load.
 //
-// Linux has no NDI runtime to install, so the Linux packages carry libndi.so from the NDI SDK: put it in build/ndi/
-// first (scripts/ndi-linux.sh does) and the app loads it from resources/ndi.
+// Linux has no NDI runtime to install, so the Linux packages carry libndi.so from the NDI SDK: put it in ndi-runtime/
+// first (the core's fetch-sdk-linux.sh does) and the app loads it from resources/ndi.
 const { builderConfig } = require('@neriftafu/app-core/build');
 
 const NAME = 'Google-Meet-ISO-${version}-${os}-${arch}.${ext}';
@@ -29,7 +29,7 @@ module.exports = builderConfig({
     linux: {
       target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'deb', arch: ['x64'] }],
       artifactName: NAME,
-      extraResources: [{ from: 'build/ndi', to: 'ndi', filter: ['libndi.so*'] }],
+      extraResources: [{ from: 'ndi-runtime', to: 'ndi', filter: ['libndi.so*'] }],
     },
   },
 });

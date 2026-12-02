@@ -10,6 +10,7 @@ import type { SourceTap } from './sources';
 import type { EngineClient } from './engineclient';
 import { isCanvasMode, LOSS_FPS, outFormatOf, type RenderConfig, type RenderStats } from './render';
 import { Recorder } from './recorder';
+import type { VideoFormat } from '@neriftafu/app-core/main/ndi';
 
 export interface OutputEnv {
   ndi: NativeNdi;
@@ -179,7 +180,7 @@ export class OutputPipeline {
 
   // ---------------- from the engine ----------------
   /** A finished frame: hand it to NDI without a copy; buffers the sender released go back to the engine. */
-  submit(buf: ArrayBuffer, w: number, h: number, fmt: string, stride: number, fpsN?: number, fpsD?: number): void {
+  submit(buf: ArrayBuffer, w: number, h: number, fmt: VideoFormat, stride: number, fpsN?: number, fpsD?: number): void {
     const s = this.sender;
     let back: ArrayBuffer[];
     if (!s) back = [buf];

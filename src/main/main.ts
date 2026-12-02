@@ -184,7 +184,7 @@ interface NdiFinder {
 }
 let finder: NdiFinder | null = null;
 function initFinder(): void {
-  const p = path.join(__dirname, '..', '..', 'build', 'Release', 'gmeet_iso_ndi.node');
+  const p = path.join(__dirname, '..', '..', 'build', 'Release', 'neriftafu_ndi.node');
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require(p) as { load(): { ok: boolean; error?: string }; Finder: new () => NdiFinder };
