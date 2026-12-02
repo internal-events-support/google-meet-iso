@@ -7,6 +7,8 @@
   height: var(--topbar-h); flex: none;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
   padding: 0 12px;
+  /* Windows' own caption buttons are over the right end */
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px);
   background: var(--bar);
   border-bottom: 1px solid rgba(0,0,0,.45);
   -webkit-app-region: drag;
@@ -35,14 +37,6 @@
 .btn.pill[hidden] { display: none; }
 
 /* window caption buttons (frameless windows) */
-.win-buttons { display: flex; align-self: stretch; margin: 0 -12px 0 4px; -webkit-app-region: no-drag; }
-.win-buttons button { width: 46px; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text); display: grid; place-items: center; }
-.win-buttons button:hover { background: rgba(255,255,255,.1); }
-.win-buttons button:active { background: rgba(255,255,255,.06); }
-.win-buttons .win-close:hover { background: #C42B1C; color: #fff; }
-.win-buttons svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1; }
-.win-buttons .i-restore, .is-maximized .win-buttons .i-max { display: none; }
-.is-maximized .win-buttons .i-restore { display: block; }
 
 /* tab strip under the top bar */
 .tabbar { flex: none; display: flex; justify-content: center; padding: 8px 12px 0; }

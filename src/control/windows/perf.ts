@@ -7,7 +7,6 @@ import type { PerfSample } from '../../shared/types';
 import { OUTPUT_METRIC_OPTIONS, PERF_SECTION_OPTIONS, SYSTEM_METRIC_OPTIONS } from '../../shared/types';
 import { button, h, icon, segmented } from '../kit';
 import { api, initStore, store } from '../store';
-import { installWindowChrome } from '../chrome';
 
 type Section = 'outputs' | 'system';
 type Pt = { t: number; v: number | null };
@@ -461,7 +460,6 @@ async function poll(): Promise<void> {
 }
 
 void initStore().then(async () => {
-  installWindowChrome();
   const app = document.getElementById('app')!;
   statusEl = h('span.pf-status');
   const nav = segmented(PERF_SECTION_OPTIONS.map((o) => ({ value: o.value, label: o.label })), section, (v) => {

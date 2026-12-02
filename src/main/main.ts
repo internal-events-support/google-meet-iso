@@ -36,7 +36,7 @@ import { startBench } from './bench';
 import { applyNdiConfig } from './ndiconfig';
 import { OscServer, type OscArg, type OscMessage } from './osc';
 import { OscRouter, setActiveRouter } from './osc/router'; // [osc-agent]
-import { appIcon, chromeUserAgent, setAppId, useBundledNdi } from '@neriftafu/app-core/main/platform';
+import { appIcon, chromeUserAgent, ownTitleBar, setAppId, useBundledNdi } from '@neriftafu/app-core/main/platform';
 // userData = %APPDATA%/Google Meet ISO (from productName) for both dev and packaged runs.
 
 // GMEET_ISO_USER_DATA: run on a separate profile (benchmarks / tests). It also gets its own
@@ -273,7 +273,7 @@ function openUiWindow(kind: WindowKind, arg = '', asWindow = false): void {
     title: spec.title,
     icon: ICON,
     backgroundColor: '#1e1e1e',
-    titleBarStyle: 'hidden',
+    ...ownTitleBar(37),
     webPreferences: { preload: path.join(__dirname, '..', 'control', 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.removeMenu();
@@ -329,9 +329,9 @@ function createControlWindow(): void {
     title: 'Google Meet ISO',
     icon: ICON,
     backgroundColor: '#1e1e1e',
-    // ZoomISO-style unified toolbar: our top bar is the title bar; Windows caption buttons overlay it.
-    // Frameless title bar: the UI draws its own caption buttons (as Presentation Player does).
-    titleBarStyle: 'hidden',
+    // ZoomISO-style unified toolbar: on Windows our top bar is the title bar and Windows' own caption buttons are
+    // over it; on Linux the desktop's own title bar is above it.
+    ...ownTitleBar(47),
     webPreferences: {
       preload: path.join(__dirname, '..', 'control', 'preload.js'),
       contextIsolation: true,
