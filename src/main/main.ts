@@ -36,6 +36,7 @@ import { startBench } from './bench';
 import { applyNdiConfig } from './ndiconfig';
 import { OscServer, type OscArg, type OscMessage } from './osc';
 import { OscRouter, setActiveRouter } from './osc/router'; // [osc-agent]
+import { appIcon, chromeUserAgent, setAppId, useBundledNdi } from '@neriftafu/app-core/main/platform';
 // userData = %APPDATA%/Google Meet ISO (from productName) for both dev and packaged runs.
 
 // GMEET_ISO_USER_DATA: run on a separate profile (benchmarks / tests). It also gets its own
@@ -69,13 +70,12 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (process.env.GMEET_ISO_EXPERIMENTAL_WEB === '1') app.commandLine.appendSwitch('enable-experimental-web-platform-features');
 
 // Google blocks sign-in from user agents that look like embedded browsers.
-const chromeMajor = process.versions.chrome.split('.')[0];
-const platformUA =
-  process.platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10_15_7' : process.platform === 'linux' ? 'X11; Linux x86_64' : 'Windows NT 10.0; Win64; x64';
-const CHROME_UA = `Mozilla/5.0 (${platformUA}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeMajor}.0.0.0 Safari/537.36`;
+const CHROME_UA = chromeUserAgent();
 app.userAgentFallback = CHROME_UA;
-// Own taskbar identity on Windows (otherwise grouped/iconed as generic "Electron").
-if (process.platform === 'win32') app.setAppUserModelId('com.neriftafu.google-meet-iso');
+// Own taskbar identity (otherwise grouped/iconed as generic "Electron").
+setAppId('com.neriftafu.google-meet-iso', 'google-meet-iso');
+// Linux packages carry the NDI library: windows started from here load it from there.
+useBundledNdi(process.resourcesPath);
 
 const MEET_PARTITION = 'persist:meet';
 const MEET_HOME = 'https://meet.google.com/';
@@ -86,7 +86,7 @@ const MOCK_QUERY = process.env.GMEET_ISO_MOCK_QUERY ?? '';
 const MOCK_URL = `${pathToFileURL(MOCK_PAGE).href}${MOCK_QUERY ? `?${MOCK_QUERY}` : ''}`;
 /** Benchmark mode (scripts/bench.js): result file path. */
 const BENCH_OUT = process.env.GMEET_ISO_BENCH ?? '';
-const ICON = path.join(__dirname, '..', '..', 'static', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+const ICON = appIcon(path.join(__dirname, '..', '..', 'static'));
 
 // ---------- settings ----------
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');

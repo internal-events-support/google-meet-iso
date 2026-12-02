@@ -17,7 +17,7 @@ export function ndiPane(): HTMLElement {
   const nics = store.system?.nics ?? [];
   const allowed = s.ndiNicIps.split(',').map((x) => x.trim()).filter(Boolean);
 
-  const nicRows = nics.length
+  const nicRows: HTMLElement[] = nics.length
     ? nics.map((n) => {
         const cb = h('input', { type: 'checkbox' }) as HTMLInputElement;
         cb.checked = allowed.includes(n.address);

@@ -121,14 +121,20 @@ full command list is `Command` in `src/shared/types.ts`.
 
 ## Requirements
 
-- Windows 10/11 x64, Node 22, Visual Studio 2022 Build Tools (C++)
-- NDI 6 Runtime (and NDI 6 SDK headers to build; set `NDI_SDK_DIR`)
+- Windows 10/11 x64 or Linux x64, and Node 22
+- To build the NDI addon: on Windows, Visual Studio 2022 Build Tools (C++) and the NDI 6 SDK headers (set `NDI_SDK_DIR`);
+  on Linux, a C++ compiler and `bash scripts/ndi-linux.sh`, which fetches the NDI 6 SDK for Linux
+- To run on Windows, the NDI 6 Runtime. The Linux packages carry the NDI library themselves
+
+The design system, UI kit and platform layer come from
+[@neriftafu/app-core](https://github.com/internal-events-support/neriftafu-app-core), shared with the other neriftafu
+apps. `src/control/kit.ts` adds this app's ZoomISO icons to the shared kit.
 
 ## Run
 
 ```bash
 npm install
-npm run build        # native addon + TypeScript
+npm run build        # native addon + the app (esbuild)
 npm start
 ```
 
@@ -138,7 +144,7 @@ npm start
 3. Pick the bot's **Camera source** and **Microphone** on the right.
 4. Pull the `GMEET …` outputs into vMix / OBS / TriCaster.
 
-Recordings go to `Videos\Google Meet ISO\<output>_<date-time>.mp4` (fragmented MP4, readable
+Recordings go to `Videos/Google Meet ISO/<output>_<date-time>.mp4` (fragmented MP4, readable
 while recording). They run at the source's real frame rate (variable).
 
 ## Testing without a meeting
@@ -197,4 +203,4 @@ The app also writes `state.json` (live state) and `devices.json` there.
 - NDI network changes (discovery server / NICs) apply after restarting the app.
 - Output auto-crop (face tracking) needs Chromium's Shape Detection API, which this Electron
   only exposes behind its experimental web features: start with `GMEET_ISO_EXPERIMENTAL_WEB=1`.
-- No installer yet (electron-builder with `asarUnpack` for `build/Release/*.node`).
+- No automatic updates yet.
