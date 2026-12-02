@@ -3,7 +3,7 @@
 
 import type { CameraSource } from '../shared/types';
 import { button, confirmSheet, h, icon, popup, segmented, type OptList } from './kit';
-import { openSettingsDialog, windowButtons } from './chrome';
+import { openSettingsDialog } from './chrome';
 import { openRecordingPopover } from './recording';
 import { api, bindPreviewCanvas, inCall, on, run, setSettings, store } from './store';
 import { mountAudio } from './tabs/audio';
@@ -152,7 +152,7 @@ function topBar(): HTMLElement {
   return h('header.topbar',
     h('div.topbar-left', h('span.app-title', 'Google Meet ISO')),
     ctx,
-    h('div.topbar-right', h('div.pills', signInAgain, ndiWarn, restartDue, updateReady), recBtn, settingsBtn, windowButtons()));
+    h('div.topbar-right', h('div.pills', signInAgain, ndiWarn, restartDue, updateReady), recBtn, settingsBtn));
 }
 
 /** Tab strip under the top bar. */

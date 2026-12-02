@@ -22,7 +22,7 @@ const TABS: { id: SettingsTab; label: string; icon: string }[] = [
   { id: 'osc', label: 'Remote control', icon: 'oscGlyph' },
   { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard' },
   { id: 'updates', label: 'Updates', icon: 'download' },
-  { id: 'logs', label: 'Logs', icon: 'doc' },
+  { id: 'logs', label: 'Activity', icon: 'doc' },
 ];
 
 const ALIASES: Record<string, SettingsTab> = {

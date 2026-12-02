@@ -5,7 +5,6 @@
 // The preview renders through the same WebGL pipeline as the NDI output (effects/fxgl.ts).
 
 import { api, bindPreview, initStore, on, outputState, store, updateOutput, windowArg } from '../store';
-import { installWindowChrome } from '../chrome';
 import { confirmSheet, h, menu, popup, RE_IMAGES } from '../kit';
 import type { AutoCropResponsiveness, NameTagFont, OutputConfig, OutputEffects, OverlayImage, OverlayLayerRef } from '../../shared/types';
 import {
@@ -1450,7 +1449,6 @@ function loop(now: number): void {
 }
 
 void initStore().then(() => {
-  installWindowChrome();
   buildSkeleton();
   ui.id = windowArg() || store.settings.outputs[0]?.id || '';
   seedFrom(cfg());
