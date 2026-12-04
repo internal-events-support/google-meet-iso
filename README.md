@@ -1,212 +1,84 @@
 # Google Meet ISO
 
-Zoom-ISO-style isolated feeds for Google Meet. A hidden, signed-in bot joins the meeting,
-and Google Meet ISO publishes a fixed set of **output slots** as NDI sources (`MACHINE (GMEET 1)`,
-`MACHINE (GMEET Speaker)`, …). Each slot follows a participant, the active speaker, or the
-screen share. The operator only ever sees the Google Meet ISO control app; the Meet window is
-never shown.
+Isolated feeds from Google Meet, like ZoomISO does for Zoom, on Windows and Linux. A bot signed in to its own Google account joins the meeting, and Google Meet ISO sends each person, the active speaker and the screen share as their own NDI source, ready for vMix, OBS, a TriCaster or anything else that takes NDI. You only ever see the Google Meet ISO window; the meeting itself runs out of sight.
 
-## What the operator sees
+![Six outputs from a mission briefing: the Jupiter probe, the Saturn orbiter, the Mars rover, the lunar base, the flight plan on screen share, and the active speaker](docs/images/app.png)
 
-- **Header**: meeting link / live call bar with timer, **ISO engine** (Off / Standby / Live),
-  **Rec** (record all enabled outputs), **Show** (open / merge / save show files), CPU / memory /
-  downstream bandwidth.
-- **Outputs tab**: one card per output slot (grid or list view):
-  - live preview, output resolution and fps, tally (**ON AIR** red / **PREVIEW** green), audio
-    meter, REC badge
-  - editable name (= NDI source name) and on/off switch
-  - **Source**: *Auto (next participant)*, *Active speaker*, *Screen share*, or a specific
-    participant or screen share. A pinned participant who leaves and rejoins is found again
-    by name.
-  - **Format**: Native (passthrough) or a fixed 720p / 1080p / 2160p format at 25 / 29.97 / 30 /
-    50 / 59.94 fps (scaled and letterboxed, constant frame rate)
-  - **Loss mode** when there's no video: black, freeze, transparent (alpha), image, test card
-  - **Embedded audio**: ISO (that participant), mix (whole meeting), or none
-  - ⚙ drawer: failover to the active speaker, loss image, full-screen **display output** on
-    a monitor, audio gain and delay, brightness / contrast / saturation / hue, zoom and pan,
-    mirror, **name-tag lower third** (title, subtitle, corner), delete
-  - ● record this output to MP4
-- **Participants tab**: thumbnail, name, speaker / muted / hand-raised / screen flags, audio
-  level, which outputs show them, **Send to…** output, **Mute** (host only).
-- **Side panel**:
-  - Bot output: camera source (any NDI source or local webcam) with preview, microphone,
-    and camera / mic toggles.
-  - Meeting: waiting-room banner with **Admit all**, chat to everyone, auto-admit, forced
-    tiled layout with max tiles, and the output device for meeting audio.
-  - Settings: general, recording folder, NDI network (groups, discovery server, NICs), and
-    OSC / HTTP remote control.
+**Download: [the latest release](https://github.com/internal-events-support/google-meet-iso/releases/latest) (Windows installer or zip, Linux AppImage or .deb)**
 
-## How it works
+## Installing
 
-```
-Control UI ─ IPC ─ main process ─┬─ OSC server (udp 9099)        ┐ all three call the
-                                 ├─ HTTP + WebSocket API (8787)  ┘ same command dispatcher
-                                 ├─ show files, NDI config, display-output windows
-                                 └─ hidden Meet client (offscreen BrowserWindow)
-                                     ├─ main world: media shim + RTC observer (inject.ts)
-                                     ├─ preload (Node + native NDI addon)
-                                     │   dom.ts      tiles, names, join flow, layout, chat, admit, mute
-                                     │   sources.ts  one SourceTap per tile: hands its track to the engine
-                                     │   outputs.ts  output slots: routing, NDI sender (zero-copy hand-off,
-                                     │               cadence clock), embedded audio, recorder, state
-                                     │   audio.ts    remote audio tracks → 48 kHz mix + per-track ISO
-                                     │   speaker.ts  CSRC levels → active speaker, CSRC→participant
-                                     │   recorder.ts WebCodecs H.264/AAC → fragmented MP4
-                                     │   camsource.ts NDI/webcam → the bot's virtual camera
-                                     └─ render worker (engine-worker.ts; in-page fallback)
-                                         engine.ts   latest frame per participant, one renderer per output,
-                                                     preview JPEGs
-                                         render.ts   passthrough or composed render (scale/effects/
-                                                     name tag/loss) → packed buffer for NDI
-                                         gpucompositor.ts / compositor.ts  one shared WebGPU device
-                                                     (async readback), else one shared WebGL2 context
-```
+You need:
 
-- **No official API.** The Meet Media API is closed to new signups, caps video at 3
-  streams, and shuts down on 2027‑01‑15. So the app runs the real Meet web client, signed
-  in with a dedicated Google account.
-- **Offscreen rendering.** Frames are read straight from each tile's MediaStreamTrack, so
-  capture doesn't depend on the paint rate. The hidden viewport is 2560×1440 by default:
-  Meet sizes each stream to its tile, and a 1080p viewport drops the video to 640×360 with
-  three tiles.
-- **Tiled layout.** On join the bot sets More options → Adjust view → Tiled with the max
-  tile count, so Meet renders (and sends video for) everyone.
-- **Render worker.** Participant tracks are read in a worker (MediaStreamTrackProcessor on a
-  cloned track, readable transferred), and all compositing, GPU readback and preview encoding
-  happens there, so Meet's own main-thread work can't stall output frames. Finished frames
-  come back to the page as transferred buffers and go to the native sender without a copy
-  (`sendVideoOwned`); the sender hands them back once sent.
-- **One GPU compositor.** Every output shares one WebGPU device (WGSL effects, UYVY packing in a
-  compute pass, `mapAsync` readback that never blocks the thread). Without WebGPU, one shared
-  WebGL2 context is used, so outputs never run into Chromium's ~16-context limit.
-- **Previews only when shown.** The UI reports which preview images are visible; nothing else
-  is encoded. Output previews are made from the NDI readback already on the CPU.
-- **Fixed-format outputs** render on a drift-corrected clock. When nothing changed (the source
-  is slower than the output rate, or the loss content is static), the last frame is re-sent
-  without another GPU readback. Measured at a receiver: a steady 30.0 fps from 20–28 fps
-  sources.
-- **Audio.** Meet's web client receives 3 virtual audio streams carrying the loudest
-  speakers. The mix is their sum. The bot's own mic is never included, because Meet doesn't
-  send you your own audio. **ISO audio** follows the RTP contributing source (CSRC) of each
-  stream. CSRC→participant is learned by correlating who's talking with tile
-  speaking-indicator animations, and is trivial when there's one remote participant.
-  Unattributed ISO outputs carry silence.
+- 64-bit Windows 10 or 11, or 64-bit Linux
+- on Windows, the NDI 6 Runtime (it comes with NDI Tools). The Linux packages carry NDI themselves
+- a Google account for the bot. Use one made for the purpose, not your own
 
-## Remote control
+On Windows, run the installer, or unzip the zip anywhere. On Linux, use the AppImage or install the .deb. The AppImage needs FUSE: on Ubuntu 24.04 and later that's `sudo apt install libfuse2t64`.
 
-**OSC** (UDP, default listen 9099, replies to the sender on 9098). Prefix `/gmeet/` or
-ZoomOSC-style `/zoom/`:
+To remove the app use Settings → Apps in Windows, or your package manager on Linux. The app's settings and the bot's sign-in are left in `%APPDATA%\Google Meet ISO` (`~/.config/Google Meet ISO` on Linux).
 
-| address | args |
+### Updates
+
+The app looks for updates when it starts and every six hours, but never during a meeting. It downloads them in the background and installs them when you quit. To install one sooner, press Update in the top bar or Update now in Settings → Updates, and the app closes, updates and opens again. On Linux the AppImage updates itself, and a .deb asks for your password. The zip doesn't update itself.
+
+You can turn automatic updates off in Settings → Updates.
+
+## Using it
+
+1. Press **Sign in to Google** and sign in with the bot's account. You only need to do this once.
+2. Paste a Meet link and press **Join**. The bot turns its camera and microphone on and joins by itself. If the meeting needs people to be let in, a host has to admit it.
+3. Start the **ISO engine** in the top bar, and the outputs go live as NDI sources called `GMEET 1`, `GMEET 2` and so on.
+4. In your vision mixer or streaming software, add the `GMEET` sources.
+
+The bot keeps every person visible in the meeting (a tiled layout), so there's video for everyone. It can post a notice in the chat when it joins.
+
+### Outputs
+
+Each output is a card with a live preview, its NDI name, and what it shows:
+
+| Shows | What it does |
 |---|---|
-| `startISOEngine` / `standbyISOEngine` / `stopISOEngine` | |
-| `setOutputCount` · `addOutput` · `deleteOutput` | n · [name] · out |
-| `enableOutput` / `disableOutput` | out |
-| `setOutputMode` | out, `participant`/`activeSpeaker`/`screenshare`/`auto` |
-| `setOutputName` · `setOutputAudio` · `setOutputLossMode` | out, value |
-| `setVideoLossMode` | mode (all outputs) |
-| `setOutputSelection` · `userName/outputISO` · `galIndex/outputISO` | out, name / name, out / index, out |
-| `joinMeeting` · `leaveMeeting` · `chat` · `admitAll` · `admit` · `userName/mute` · `applyLayout` | |
-| `startRecording` / `stopRecording` | [out] |
-| `saveShow` / `loadShow` | path |
-| `getEngineState` · `getOutputRouting` · `getParticipants` · `getAudioLevels` · `getActiveSpeaker` · `ping` | → `/gmeetosc/…` replies |
+| Auto | The next person not already on another output |
+| A participant | That person, found again by name if they leave and come back |
+| Active speaker | Whoever is talking |
+| Screen share | The shared screen |
 
-`out` is a 1-based index, an output id, or an output name.
+Each output can stay at the size and rate the person sends, or be scaled to a fixed 720p, 1080p or 2160p at 25 to 59.94 frames a second. When there's no picture it shows black, the last frame, nothing (transparent), an image or a test card. Its sound is that person alone, the whole meeting, or nothing.
 
-**HTTP / WebSocket** (127.0.0.1:8787; turn on *Allow other devices* in Settings → Remote control to reach it from other computers, there is no password): `GET /api/state`, `/api/outputs`, `/api/participants`;
-`POST /api/command` with a command JSON, e.g.
-`{"cmd":"route","output":1,"participant":"Alice"}`, `{"cmd":"engine","state":"standby"}`.
-`ws://127.0.0.1:8787/ws` pushes state every 500 ms and accepts the same command JSON. The
-full command list is `Command` in `src/shared/types.ts`.
+The settings button on a card has the rest: falling back to the active speaker, a lower-third name tag, brightness, contrast, colour, zoom and pan, mirroring, audio gain and delay, and showing the output full screen on a monitor. Outputs can be recorded to MP4, one at a time or all together; recordings go to `Videos/Google Meet ISO`. A red border marks an output on air, and green one on preview, when your mixer tells it.
 
-## Updates
+### Participants
 
-An installed copy looks for updates when it starts and every six hours, but never during a meeting. New versions
-download in the background and install when you quit. To install one sooner, press Update in the top bar or Update now
-in Settings → Updates, and the app closes, updates and opens again. On Linux the AppImage updates itself, and a .deb
-asks for your password to install the new one. Turn it off in Settings → Updates. The portable zip doesn't update itself.
+![The Participants tab: the mission team, with the outputs each one is on](docs/images/participants.png)
 
-## Requirements
+The Participants tab lists everyone in the meeting, whether their camera and microphone are on, whether they're talking, presenting or have a hand up, and which outputs show them. Tick a box to send someone to that output. If the bot is a host, it can mute people from here.
 
-- Windows 10/11 x64 or Linux x64, and Node 22
-- To build the NDI addon: on Windows, Visual Studio 2022 Build Tools (C++) and the NDI 6 SDK headers (set `NDI_SDK_DIR`);
-  on Linux, a C++ compiler and `bash node_modules/@neriftafu/app-core/native/ndi/fetch-sdk-linux.sh . /tmp/ndi-sdk`, which fetches the NDI 6 SDK for Linux (then set `NDI_SDK_DIR=/tmp/ndi-sdk`)
-- To run on Windows, the NDI 6 Runtime. The Linux packages carry the NDI library themselves
+### Meeting and return feed
 
-The design system, UI kit and platform layer come from
-[@neriftafu/app-core](https://github.com/internal-events-support/neriftafu-app-core), shared with the other neriftafu
-apps, as is the NDI addon. `src/control/kit.ts` adds this app's ZoomISO icons to the shared kit.
+The Meeting tab has the meeting's chat, the waiting room (with Admit all), who's speaking and presenting, and options such as letting everyone in by themselves.
 
-## Run
+Along the bottom is the **return feed**: what the bot shows and says to the meeting. Its camera can be any NDI source or a webcam, so the meeting can see your programme output, and its microphone any input on this computer.
 
-```bash
-npm install
-npm run build        # native addon + the app (esbuild)
-npm start
-```
+### Show files
 
-1. Click **Sign in to Google** (only shown when signed out) and sign in with the bot account.
-2. Paste a Meet link and click **Join**. Camera/mic prompts and "Join now" are handled
-   automatically. If the meeting needs admitting, a host must let the bot in.
-3. Pick the bot's **Camera source** and **Microphone** on the right.
-4. Pull the `GMEET …` outputs into vMix / OBS / TriCaster.
+Save the outputs and their settings as a show, from the Show menu, and open it again for the next event. Shows can be merged, to bring outputs from one into another.
 
-Recordings go to `Videos/Google Meet ISO/<output>_<date-time>.mp4` (fragmented MP4, readable
-while recording). They run at the source's real frame rate (variable).
+## Remote control and Companion
 
-## Testing without a meeting
+Google Meet ISO takes ZoomOSC-style OSC commands (port 9099, replies on 9098), so a Stream Deck or show controller set up for ZoomISO works with few changes. There's also an HTTP and WebSocket API (port 8787). Only this computer can use it until you turn on Allow other devices in Settings → Remote control; there's no password, so use it on a network you trust.
 
-```bash
-npm run mock          # fake Meet DOM (static/mock-meet.html) in the hidden window
-npm run verify:ndi    # discovers GMEET sources and receives one frame from each
-node scripts/test-sender.js           # native sender/receiver: zero-copy, cadence, UYVY receive
-node scripts/grab-ndi.js BENCH        # save one frame of each matching NDI source as a BMP
-bash scripts/check-fallbacks.sh       # every engine path (worker/page × WebGPU/WebGL2) → frames to eyeball
-```
+Everything is listed in [docs/remote-control.md](docs/remote-control.md).
 
-Switches for testing the fallbacks: `GMEET_ISO_RENDER_WORKER=0` (render in the page),
-`GMEET_ISO_WEBGPU=0` (WebGL2 compositor).
+## Limits
 
-### Performance benchmark
+- Google Meet has no API for this, so the app runs Meet's own web page. When Google changes that page, the app may need an update to keep up.
+- Meet sends the sound of the three loudest people only. Each person's own sound (ISO audio) comes from that, so a quiet person may be silent on their output.
+- Muting others and admitting people only work if the bot is a host or co-host.
+- Changes to the NDI network settings (discovery server, network adapters) take effect after restarting the app.
 
-`npm run bench` runs the app against the mock meeting (real WebRTC-decoded video) in fixed
-scenarios and reports CPU cores, GPU engine load, Meet main-thread lag, delivered unique fps,
-per-frame cost and lost GPU contexts. Each run uses a throwaway profile under `tmp/bench`, so
-your settings and sign-in are untouched, and NDI sources are named `BENCH …`.
+## Development
 
-```bash
-npm run bench -- --only=canvas6,jank --runs=2 --label=mine
-npm run bench -- --ab=../other-checkout --runs=3    # interleaved A/B against another build
-npm run bench -- --only=canvas10 --profile=25       # + top main-thread functions (CPU profile)
-npm run bench -- --serve=display                    # run a scenario live for inspection
-```
+Building from source, how it works, testing without a meeting and cutting a release are in [docs/development.md](docs/development.md).
 
-Scenarios: `canvas6` (6 × 1080p outputs with effects), `canvas10`, `jank` (Meet's main thread
-40% busy), `passthrough`, `display` (two display windows), `autocrop` (face tracking on).
-
-## Dev / automation commands
-
-With the app running, launch a second instance with `--cmd=`. Output goes to `%APPDATA%/Google Meet ISO/`:
-
-| command | effect |
-|---|---|
-| `--cmd=join:<url>` / `--cmd=leave` / `--cmd=quit` | join / leave / quit (leaves the call cleanly) |
-| `--cmd=do:<command json>` | run any command → `cmd-result.txt` |
-| `--cmd=snap` / `--cmd=snap-ui` | screenshot of the hidden Meet page / control UI |
-| `--cmd=dump` | Meet DOM diagnostics → `meet-dom-*.txt` |
-| `--cmd=eval:<js>` / `--cmd=eval-ui:<js>` | run JS in the Meet page / control UI → `eval-result.txt` |
-| `--cmd=set:<json>` | patch settings |
-
-The app also writes `state.json` (live state) and `devices.json` there.
-
-## Known limits
-
-- Meet DOM heuristics live in `src/meet/dom.ts`, validated on live Meet (Nov 2026). Google
-  UI changes can break them.
-- ISO audio attribution and the active speaker need someone to actually talk. They're
-  implemented, but not yet confirmed in a call with unmuted speakers. Only the 3 loudest
-  speakers are ever available, a Meet web-client limit.
-- Host tools (mute others, admit) only work if the bot account is a host / co-host.
-- NDI network changes (discovery server / NICs) apply after restarting the app.
-- Output auto-crop (face tracking) needs Chromium's Shape Detection API, which this Electron
-  only exposes behind its experimental web features: start with `GMEET_ISO_EXPERIMENTAL_WEB=1`.
+NDI® is a registered trademark of Vizrt NDI AB. Google Meet is a trademark of Google LLC. This app isn't made or endorsed by either.

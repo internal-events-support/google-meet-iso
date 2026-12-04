@@ -8,7 +8,8 @@
        rtc=0|1          send each feed through a local WebRTC loopback so tiles carry real
                         decoded video (I420/NV12 like Meet) instead of canvas frames
        jank=<pct>       keep the page's main thread busy this % of the time (Meet's own JS)
-       leave=0|1        remove a participant after 20 s (default 1 without n=) -->
+       leave=0|1        remove a participant after 20 s (default 1 without n=)
+       demo=space       a space-mission cast with planet pictures, for screenshots (implies leave=0) -->
 <html>
 <head><meta charset="utf-8"><title>Mock Meet</title>
 <style>
@@ -32,7 +33,19 @@
   const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
   const colors = ['#e53935', '#43a047', '#1e88e5', '#fb8c00', '#8e24aa', '#00897b', '#6d4c41', '#3949ab', '#c0ca33', '#d81b60', '#5e35b1', '#00acc1'];
   let people;
-  if (q.has('n')) {
+  const demo = q.get('demo') === 'space';
+  if (demo) {
+    people = [
+      { id: 'spaces/x/devices/101', name: 'Jupiter Probe', paint: 'jupiter', w: 1280, h: 720 },
+      { id: 'spaces/x/devices/102', name: 'Saturn Orbiter', paint: 'saturn', w: 1280, h: 720 },
+      { id: 'spaces/x/devices/103', name: 'Mars Rover', paint: 'mars', w: 1280, h: 720 },
+      { id: 'spaces/x/devices/104', name: 'Lunar Base', paint: 'earthrise', w: 1280, h: 720 },
+      { id: 'spaces/x/devices/105', name: 'Deep Space Telescope', paint: 'nebula', w: 1280, h: 720 },
+      { id: 'spaces/x/devices/106', name: 'Mission Control (Presentation)', paint: 'slide', w: 1920, h: 1080 },
+      { id: 'spaces/x/devices/100', name: 'ISO Bot', color: '#555', w: 320, h: 180, self: true },
+      { id: 'spaces/x/devices/107', name: 'Europa Lander', off: true },
+    ];
+  } else if (q.has('n')) {
     const W = num('w', 1280), H = num('h', 720);
     people = [];
     for (let i = 0; i < num('n', 4); i++) people.push({ id: `spaces/x/devices/${200 + i}`, name: `Person ${i + 1}`, color: colors[i % colors.length], w: W, h: H });
@@ -50,11 +63,45 @@
   const FPS = num('fps', 30);
   const useRtc = num('rtc', 0) === 1;
 
-  /** Canvas test pattern: moving gradient bar + counter, so every frame differs. */
+  /** demo=space: a still picture for each person, drawn once (planets, a telescope view, a slide). */
+  function spacePicture(kind, W, H) {
+    const c = document.createElement('canvas'); c.width = W + 40; c.height = H; const x = c.getContext('2d');
+    const u = H / 1080;
+    let seed = kind.length * 977; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const stars = (n) => { for (let i = 0; i < n; i++) { x.globalAlpha = 0.3 + rnd() * 0.7; x.fillStyle = rnd() < 0.15 ? '#bcd4ff' : '#fff'; x.beginPath(); x.arc(rnd() * c.width, rnd() * H, (rnd() * 1.4 + 0.3) * u * 1.5, 0, 7); x.fill(); } x.globalAlpha = 1; };
+    const sky = (glow) => { const g = x.createRadialGradient(c.width * 0.7, H * 0.3, 0, c.width * 0.5, H * 0.5, c.width * 0.8); g.addColorStop(0, glow); g.addColorStop(1, '#02030a'); x.fillStyle = g; x.fillRect(0, 0, c.width, H); stars(700); };
+    const ball = (cx, cy, r, paint) => { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); paint(); const sh = x.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r * 1.05); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.7, 'rgba(0,0,0,0.25)'); sh.addColorStop(1, 'rgba(0,0,0,0.85)'); x.fillStyle = sh; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore(); };
+    const bands = (cx, cy, r, cols) => { for (let i = 0; i < 60; i++) { x.fillStyle = cols[Math.floor((Math.sin(i * 0.9) * 0.5 + 0.5) * cols.length) % cols.length]; x.fillRect(cx - r, cy - r + (i / 60) * 2 * r, 2 * r, (2 * r) / 60 + 1); } };
+    const rings = (cx, cy, from, to) => { x.save(); x.translate(cx, cy); x.rotate(-0.32); x.scale(1, 0.28); for (const [rr, w, col] of [[560, 70, 'rgba(214,190,150,0.55)'], [470, 60, 'rgba(232,212,170,0.85)'], [400, 30, 'rgba(180,160,120,0.6)']]) { x.strokeStyle = col; x.lineWidth = w * u; x.beginPath(); x.arc(0, 0, rr * u, from, to); x.stroke(); } x.restore(); };
+    const cx = c.width / 2, cy = H / 2;
+    if (kind === 'jupiter') { sky('#1a1530'); ball(cx, cy, 400 * u, () => { bands(cx, cy, 400 * u, ['#d9b48a', '#c48a5c', '#efd9bb', '#a8683f', '#e6c9a0', '#b97a52']); x.fillStyle = '#b5482c'; x.beginPath(); x.ellipse(cx + 130 * u, cy + 140 * u, 80 * u, 45 * u, 0, 0, 7); x.fill(); }); }
+    else if (kind === 'saturn') { sky('#10182a'); rings(cx, cy, Math.PI, 2 * Math.PI); ball(cx, cy, 280 * u, () => bands(cx, cy, 280 * u, ['#e8d3a8', '#d9bd8a', '#f1e2c2', '#cfae7a'])); rings(cx, cy, 0, Math.PI); }
+    else if (kind === 'mars') { sky('#1f0f0c'); const r = 400 * u; ball(cx, cy, r, () => { const g = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#d97a46'); g.addColorStop(1, '#8e3a1c'); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(90,30,15,${0.15 + rnd() * 0.3})`; x.beginPath(); x.ellipse(cx - r + rnd() * 2 * r, cy - r + rnd() * 2 * r, (30 + rnd() * 110) * u, (15 + rnd() * 50) * u, rnd() * 3, 0, 7); x.fill(); } x.fillStyle = 'rgba(255,250,245,0.9)'; x.beginPath(); x.ellipse(cx, cy - r + 25 * u, 150 * u, 45 * u, 0, 0, 7); x.fill(); }); }
+    else if (kind === 'earthrise') { x.fillStyle = '#000'; x.fillRect(0, 0, c.width, H); stars(400); const ey = H * 0.36, er = 160 * u; ball(cx, ey, er, () => { const g = x.createRadialGradient(cx, ey, 0, cx, ey, er); g.addColorStop(0, '#2f7fd6'); g.addColorStop(1, '#0d3a7a'); x.fillStyle = g; x.fillRect(cx - er, ey - er, 2 * er, 2 * er); for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(70,130,60,0.85)'; x.beginPath(); x.ellipse(cx - er + rnd() * 2 * er, ey - er + rnd() * 2 * er, (20 + rnd() * 60) * u, (10 + rnd() * 30) * u, rnd() * 3, 0, 7); x.fill(); } for (let i = 0; i < 24; i++) { x.fillStyle = 'rgba(255,255,255,0.7)'; x.beginPath(); x.ellipse(cx - er + rnd() * 2 * er, ey - er + rnd() * 2 * er, (30 + rnd() * 70) * u, (4 + rnd() * 10) * u, rnd() * 0.6, 0, 7); x.fill(); } }); const g = x.createLinearGradient(0, H * 0.62, 0, H); g.addColorStop(0, '#9a968e'); g.addColorStop(1, '#3d3b37'); x.fillStyle = g; x.beginPath(); x.moveTo(0, H * 0.72); x.quadraticCurveTo(cx, H * 0.58, c.width, H * 0.74); x.lineTo(c.width, H); x.lineTo(0, H); x.fill(); }
+    else if (kind === 'nebula') { x.fillStyle = '#03030a'; x.fillRect(0, 0, c.width, H); for (let i = 0; i < 70; i++) { const nx = c.width * (0.25 + rnd() * 0.5), ny = H * (0.2 + rnd() * 0.6), r = (80 + rnd() * 320) * u; const g = x.createRadialGradient(nx, ny, 0, nx, ny, r); const col = ['255,80,160', '90,120,255', '120,60,200', '255,140,90', '60,200,220'][i % 5]; g.addColorStop(0, `rgba(${col},0.12)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(nx - r, ny - r, 2 * r, 2 * r); } stars(1100); }
+    else if (kind === 'slide') {
+      // A briefing slide: a title, an orbit diagram and three points.
+      x.fillStyle = '#0d1424'; x.fillRect(0, 0, c.width, H); stars(150);
+      x.fillStyle = '#fff'; x.font = `700 ${72 * u}px sans-serif`; x.fillText('Flight plan: the outer planets', 110 * u, 170 * u);
+      x.fillStyle = '#8fa7d6'; x.font = `${40 * u}px sans-serif`; ['Launch window opens 14:00 UTC', 'Gravity assist at Jupiter', 'Arrive at Saturn in 2031'].forEach((t, i) => x.fillText('•  ' + t, 110 * u, (330 + i * 90) * u));
+      const ox = c.width * 0.72, oy = H * 0.58;
+      x.strokeStyle = 'rgba(143,167,214,0.5)'; x.lineWidth = 3 * u; for (const r of [120, 220, 330]) { x.beginPath(); x.ellipse(ox, oy, r * u, r * 0.55 * u, 0, 0, 7); x.stroke(); }
+      x.fillStyle = '#ffd36b'; x.beginPath(); x.arc(ox, oy, 38 * u, 0, 7); x.fill();
+      for (const [r, a, col, s] of [[120, 0.7, '#2f7fd6', 14], [220, 2.4, '#d9b48a', 26], [330, 4.2, '#e8d3a8', 22]]) { x.fillStyle = col; x.beginPath(); x.arc(ox + Math.cos(a) * r * u, oy + Math.sin(a) * r * 0.55 * u, s * u, 0, 7); x.fill(); }
+    }
+    return c;
+  }
+
+  /** Canvas test pattern: moving gradient bar + counter, so every frame differs. With demo=space, a picture that drifts. */
   function feed(p) {
     const c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
     const ctx = c.getContext('2d');
     let t = 0;
+    if (p.paint) {
+      const pic = spacePicture(p.paint, p.w, p.h);
+      setInterval(() => { ctx.drawImage(pic, -((t++ * 0.2) % 40), 0); }, 1000 / FPS);
+      return c.captureStream(FPS);
+    }
     setInterval(() => {
       ctx.fillStyle = p.color; ctx.fillRect(0, 0, p.w, p.h);
       ctx.fillStyle = 'rgba(255,255,255,0.25)';
@@ -131,7 +178,7 @@
     setInterval(() => { const end = performance.now() + jank; while (performance.now() < end) {} }, 100);
   }
   // Simulate a participant leaving after 20s.
-  if (num('leave', q.has('n') ? 0 : 1)) setTimeout(() => document.querySelector('[data-participant-id="spaces/x/devices/102"]')?.remove(), 20000);
+  if (num('leave', q.has('n') || demo ? 0 : 1)) setTimeout(() => document.querySelector('[data-participant-id="spaces/x/devices/102"]')?.remove(), 20000);
 </script>
 </body>
 </html>
